@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala de Jogos Educativos</title>
+<style>
+:root{--bg:#f6f7fb;--sf:#fff;--tx:#1e2233;--mu:#667;--bd:#e1e4ee;--ac:#5b5bd6;--ok:#1f9d55;--no:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161f;--sf:#1e212e;--tx:#eceefa;--mu:#9aa0b8;--bd:#2f3345;--ac:#8c8cff;--ok:#4cc884;--no:#ff7676}}
+:root[data-theme="dark"]{--bg:#14161f;--sf:#1e212e;--tx:#eceefa;--mu:#9aa0b8;--bd:#2f3345;--ac:#8c8cff;--ok:#4cc884;--no:#ff7676}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{margin:8px 0 2px;font-size:1.6rem}.sub{color:var(--mu);margin:0 0 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chip{flex:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:99px;padding:8px 14px;font:inherit;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--sf);border:1px solid var(--bd);border-left:5px solid var(--c);border-radius:12px;padding:12px;text-align:left;color:var(--tx);font:inherit;cursor:pointer}
+.card:active{transform:scale(.98)}.card b{display:block;margin:4px 0 2px}.card small{color:var(--mu)}
+.em{font-size:1.8rem}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mu);margin-bottom:12px}
+.btn{border:0;background:var(--ac);color:#fff;border-radius:10px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.q{font-size:1.4rem;font-weight:700;margin:14px 0;text-align:center;min-height:2.4em;word-break:break-word}
+.opts{display:grid;gap:10px}.opt{border:2px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:12px;padding:14px;font:inherit;font-size:1.05rem;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}.opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 20%,transparent)}
+input{width:100%;font:inherit;font-size:1.4rem;text-align:center;padding:12px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);margin-bottom:10px}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc{aspect-ratio:1;border:2px solid var(--bd);border-radius:12px;background:var(--ac);color:var(--tx);font:inherit;font-size:.85rem;font-weight:600;padding:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;word-break:break-word}
+.mc.up{background:var(--sf)}.mc.done{background:color-mix(in srgb,var(--ok) 25%,var(--sf));border-color:var(--ok)}
+.res{text-align:center}.res .big{font-size:3rem}.row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sh=a=>[...a].sort(()=>Math.random()-.5),P=s=>s.split(';').map(x=>x.split('|'));
+const near=a=>{const s=new Set();while(s.size<3){const x=a+r(-6,6);if(x!==a&&x>=0)s.add(x)}return[...s]};
+const CATS=['Matemática','Português','Ciências','Geografia','História','Inglês','Lógica'];
+const OP='antônimos',ANT='quente|frio;alto|baixo;dia|noite;gordo|magro;abrir|fechar;subir|descer;forte|fraco;claro|escuro;cedo|tarde;novo|velho';
+const VF=(a)=>a.map(x=>[x[0],x[1]]);
+// [título, categoria, emoji, tipo, dados, modelo da pergunta]
+const G=[
+['Soma Rápida',0,'➕','t',()=>{const a=r(2,20),b=r(2,20);return[`${a} + ${b} = ?`,a+b]}],
+['Subtração Ninja',0,'➖','t',()=>{const a=r(5,30),b=r(1,a);return[`${a} − ${b} = ?`,a-b]}],
+['Tabuada Turbo',0,'✖️','t',()=>{const a=r(2,10),b=r(2,10);return[`${a} × ${b} = ?`,a*b]}],
+['Divisão Divertida',0,'➗','t',()=>{const b=r(2,9),q=r(2,10);return[`${b*q} ÷ ${b} = ?`,q]}],
+['Dobro e Metade',0,'🪞','g',()=>{const n=r(2,25);return r(0,1)?[`Qual é o dobro de ${n}?`,n*2,near(n*2)]:[`Qual é a metade de ${n*2}?`,n,near(n)]}],
+['Par ou Ímpar',0,'🎲','g',()=>{const n=r(1,99);return[`O número ${n} é…`,n%2?'Ímpar':'Par',[n%2?'Par':'Ímpar']]}],
+['Maior ou Menor',0,'⚖️','g',()=>{const a=r(1,99);let b=r(1,99);if(b==a)b++;return['Qual número é maior?',Math.max(a,b),[Math.min(a,b)]]}],
+['Sequência Mágica',0,'🔮','t',()=>{const s=r(1,10),d=r(2,6);return[`${s}, ${s+d}, ${s+2*d}, ${s+3*d}, ?`,s+4*d]}],
+['Memória das Contas',0,'🧠','m','2×3|6;3×3|9;4×3|12;5×3|15;4×4|16;6×3|18;7×3|21;5×5|25'],
+['Plural Certo',1,'📚','q','animal|animais;pão|pães;cidadão|cidadãos;papel|papéis;lápis|lápis;mão|mãos;flor|flores;nação|nações;jovem|jovens;qual|quais','Qual é o plural de “%”?'],
+['Sinônimos',1,'🔁','q','feliz|alegre;bonito|belo;rápido|veloz;grande|enorme;começar|iniciar;casa|lar;medo|receio;inteligente|esperto;cansado|exausto','Qual é o sinônimo de “%”?'],
+['Antônimos',1,'↔️','q',ANT,'Qual é o antônimo de “%”?'],
+['Memória de Opostos',1,'🃏','m',ANT],
+['Ortografia: V ou F',1,'✏️','v',[['“Exceção” está escrita corretamente.',1],['“Beneficiente” está escrita corretamente.',0],['“Pesquisa” está escrita corretamente.',1],['“Mexerica” está escrita corretamente.',1],['“Enchente” se escreve com “x”.',0],['“Caixa” se escreve com “x”.',1],['“Paralisar” se escreve com “z”.',0],['“Atrás” leva acento.',1],['“Voçê” está escrita corretamente.',0],['“Analisar” se escreve com “s”.',1]]],
+['Classe de Palavras',1,'🏷️','q','correr|Verbo;mesa|Substantivo;bonito|Adjetivo;cantar|Verbo;livro|Substantivo;alegre|Adjetivo;pular|Verbo;gato|Substantivo;rápido|Adjetivo;escrever|Verbo','“%” é um…'],
+['Habitat Animal',2,'🦁','q','o tubarão|No oceano;o camelo|No deserto;o urso-polar|No Ártico;o pinguim|Na Antártida;a onça|Na floresta;o leão|Na savana','Onde vive %?'],
+['Corpo Humano',2,'🫀','q','Bombeia o sangue|Coração;Usamos para respirar|Pulmões;Controla o corpo e pensa|Cérebro;Protege o corpo por fora|Pele;Recebe os alimentos na digestão|Estômago;Filtra o sangue|Rins','%'],
+['Sistema Solar',2,'🪐','q','Planeta mais próximo do Sol|Mercúrio;O planeta vermelho|Marte;Maior planeta|Júpiter;Planeta dos anéis|Saturno;Nosso planeta|Terra;Planeta mais distante do Sol|Netuno;O planeta mais quente|Vênus','%'],
+['Memória Animal',2,'🐘','m','🐶|Cachorro;🐱|Gato;🐘|Elefante;🦁|Leão;🐸|Sapo;🐢|Tartaruga;🦒|Girafa;🐧|Pinguim'],
+['Ciência: V ou F',2,'🔬','v',[['A Terra gira em torno do Sol.',1],['O Sol é um planeta.',0],['A água ferve a 100 °C ao nível do mar.',1],['Morcegos são aves.',0],['Plantas fazem fotossíntese.',1],['O som viaja no vácuo.',0],['A Lua tem luz própria.',0],['Baleias são mamíferos.',1],['Aranhas são insetos.',0]]],
+['Estados da Matéria',2,'🧊','q','Água virando gelo|Solidificação;Gelo virando água|Fusão;Água virando vapor|Vaporização;Vapor virando água|Condensação;Gelo|Sólido;Vapor de água|Gasoso;Água do copo|Líquido','%'],
+['Capitais do Brasil',3,'🇧🇷','q','Bahia|Salvador;Ceará|Fortaleza;Paraná|Curitiba;Amazonas|Manaus;Pernambuco|Recife;Rio Grande do Sul|Porto Alegre;Minas Gerais|Belo Horizonte;Goiás|Goiânia;Pará|Belém;Maranhão|São Luís','Qual é a capital de %?'],
+['Capitais do Mundo',3,'🌍','q','França|Paris;Itália|Roma;Japão|Tóquio;Argentina|Buenos Aires;Egito|Cairo;Portugal|Lisboa;Canadá|Ottawa;Alemanha|Berlim;Espanha|Madri;Austrália|Camberra','Qual é a capital de %?'],
+['Regiões do Brasil',3,'🗺️','q','Amazonas|Norte;Bahia|Nordeste;São Paulo|Sudeste;Paraná|Sul;Goiás|Centro-Oeste;Ceará|Nordeste;Rio Grande do Sul|Sul;Mato Grosso|Centro-Oeste;Pará|Norte','Em qual região fica %?'],
+['Continentes',3,'🧭','q','Brasil|América do Sul;Egito|África;Japão|Ásia;França|Europa;Austrália|Oceania;Canadá|América do Norte;Índia|Ásia;Nigéria|África','Em qual continente fica %?'],
+['Memória de Bandeiras',3,'🚩','m','🇧🇷|Brasil;🇯🇵|Japão;🇫🇷|França;🇮🇹|Itália;🇨🇦|Canadá;🇦🇷|Argentina;🇵🇹|Portugal;🇩🇪|Alemanha'],
+['Fatos do Brasil',4,'🏛️','q','Ano do descobrimento do Brasil|1500;Independência do Brasil|1822;Proclamação da República|1889;Lei Áurea (fim da escravidão)|1888;Quem chegou ao Brasil em 1500|Pedro Álvares Cabral;Primeira capital do Brasil|Salvador;Capital do Brasil hoje|Brasília;Quem proclamou a Independência|Dom Pedro I','%'],
+['Personagens Históricos',4,'👑','q','Pintou a Mona Lisa|Leonardo da Vinci;Formulou a lei da gravidade|Isaac Newton;Criou a Teoria da Relatividade|Albert Einstein;Primeiro homem na Lua|Neil Armstrong;Líder da independência da Índia|Mahatma Gandhi;Pintou o Abaporu|Tarsila do Amaral;Escreveu Dom Casmurro|Machado de Assis;Chegou à América em 1492|Cristóvão Colombo','%'],
+['História: V ou F',4,'📜','v',[['O Brasil foi colônia de Portugal.',1],['Brasília é capital desde 1500.',0],['A Independência foi em 1822.',1],['As pirâmides do Egito ficam na Europa.',0],['Colombo chegou à América em 1492.',1],['A Lei Áurea aboliu a escravidão no Brasil.',1],['A Segunda Guerra Mundial terminou em 1980.',0],['Os romanos construíram o Coliseu.',1]]],
+['Cores em Inglês',5,'🎨','q','vermelho|Red;azul|Blue;verde|Green;amarelo|Yellow;preto|Black;branco|White;rosa|Pink;laranja|Orange','Como se diz “%” em inglês?'],
+['Animais em Inglês',5,'🐮','m','Cachorro|Dog;Gato|Cat;Pássaro|Bird;Peixe|Fish;Cavalo|Horse;Vaca|Cow;Porco|Pig;Coelho|Rabbit'],
+['Números em Inglês',5,'🔢','q','seven|7;three|3;ten|10;five|5;nine|9;twelve|12;four|4;eight|8','Qual número é “%”?'],
+['Frutas em Inglês',5,'🍓','q','maçã|Apple;banana|Banana;uva|Grape;laranja|Orange;morango|Strawberry;melancia|Watermelon;abacaxi|Pineapple;limão|Lemon','Como se diz “%” em inglês?'],
+['Conte os Emojis',6,'👀','t',()=>{const n=r(3,12),e=['⭐','🍎','🐞','🎈','🌸'][r(0,4)];return[e.repeat(n)+'\nQuantos?',n]}],
+['Charadas',6,'🤔','q','O que tem pescoço, mas não tem cabeça?|Garrafa;O que sobe e desce sem sair do lugar?|Escada;O que quanto mais se tira, maior fica?|Buraco;O que tem dentes, mas não morde?|Pente;O que tem quatro pernas, mas não anda?|Mesa;O que é cheio de buracos, mas segura água?|Esponja','%']
+];
+const hue=i=>[250,330,140,25,45,195,280][i];
+const best=i=>{try{return +localStorage.getItem('b'+i)||0}catch(e){return 0}};
+const save=(i,v)=>{try{if(v>best(i))localStorage.setItem('b'+i,v)}catch(e){}};
+let filter=-1,app=$('#app');
+
+function home(){
+ const stars=G.reduce((s,_,i)=>s+(best(i)>=60?1:0),0);
+ app.innerHTML=`<h1>🎓 Sala de Jogos Educativos</h1><p class="sub">${G.length} jogos para aprender brincando · ⭐ ${stars}/${G.length} conquistadas</p>
+ <div class="chips"><button class="chip ${filter<0?'on':''}" data-f="-1">Todos</button>${CATS.map((c,i)=>`<button class="chip ${filter==i?'on':''}" data-f="${i}">${c}</button>`).join('')}</div>
+ <div class="grid">${G.map((g,i)=>filter<0||g[1]==filter?`<button class="card" style="--c:hsl(${hue(g[1])} 65% 52%)" data-g="${i}"><span class="em">${g[2]}</span><b>${g[0]}</b><small>${CATS[g[1]]}${best(i)?' · '+best(i)+'%'+(best(i)>=60?' ⭐':''):''}</small></button>`:'').join('')}</div>`;
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=+b.dataset.f;home()});
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>play(+b.dataset.g));
+}
+
+function rounds(g){
+ const [,,,k,d,p]=g;
+ if(k=='q'){const all=P(d),pool=[...new Set(all.map(x=>x[1]))];
+  return sh(all).slice(0,8).map(x=>{const a=x[1];let w=sh(pool.filter(v=>v!==a&&isNaN(+v)==isNaN(+a)));if(w.length<3)w=w.concat(sh(pool.filter(v=>v!==a&&!w.includes(v))));
+   return{q:p.replace('%',x[0]),a,o:sh([a,...w.slice(0,3)])}})}
+ if(k=='g')return Array.from({length:8},()=>{const[q,a,w]=d();return{q,a:String(a),o:sh([a,...w].map(String))}});
+ if(k=='t')return Array.from({length:8},()=>{const[q,a]=d();return{q,a,t:1}});
+ if(k=='v')return sh(d).slice(0,8).map(x=>({q:x[0],a:x[1]?'Verdadeiro':'Falso',o:['Verdadeiro','Falso']}));
+}
+
+function play(i){
+ const g=G[i];
+ if(g[3]=='m')return memory(i);
+ const R=rounds(g);let n=0,ok=0,lock=false;
+ const head=()=>`<div class="top"><button class="btn g" id="bk">←</button><span>${g[2]} ${g[0]}</span><span>${n+1}/${R.length}</span></div><div class="bar"><i style="width:${n/R.length*100}%"></i></div>`;
+ const next=()=>{n++;n<R.length?show():end()};
+ const mark=(good)=>{if(good)ok++;lock=true;setTimeout(()=>{lock=false;next()},good?600:1100)};
+ function show(){
+  const c=R[n];
+  app.innerHTML=`<div class="panel">${head()}<div class="q" style="white-space:pre-line">${c.q}</div>${c.t?'<input id="in" type="number" inputmode="numeric" autocomplete="off"><button class="btn" id="go" style="width:100%">Responder</button>':'<div class="opts">'+c.o.map(o=>`<button class="opt">${o}</button>`).join('')+'</div>'}<p id="fb" class="sub" style="text-align:center;min-height:1.4em"></p></div>`;
+  $('#bk').onclick=home;
+  if(c.t){const inp=$('#in'),go=()=>{if(lock||inp.value==='')return;const good=+inp.value===c.a;inp.style.borderColor=good?'var(--ok)':'var(--no)';$('#fb').textContent=good?'✅ Muito bem!':'❌ Era '+c.a;mark(good)};$('#go').onclick=go;inp.onkeydown=e=>e.key=='Enter'&&go();inp.focus()}
+  else app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(lock)return;const good=b.textContent===c.a;b.classList.add(good?'ok':'no');if(!good)app.querySelectorAll('.opt').forEach(x=>x.textContent===c.a&&x.classList.add('ok'));mark(good)});
+ }
+ function end(){finish(i,Math.round(ok/R.length*100),`${ok} de ${R.length} acertos`)}
+ show();
+}
+
+function memory(i){
+ const g=G[i],pairs=sh(P(g[4])).slice(0,6);
+ const cards=sh(pairs.flatMap((p,j)=>[{j,t:p[0]},{j,t:p[1]}]));
+ let sel=[],moves=0,found=0,lock=false;
+ app.innerHTML=`<div class="panel"><div class="top"><button class="btn g" id="bk">←</button><span>${g[2]} ${g[0]}</span><span id="mv">0 jogadas</span></div><p class="sub" style="text-align:center">Encontre os pares!</p><div class="mem">${cards.map((c,k)=>`<button class="mc" data-k="${k}">❓</button>`).join('')}</div></div>`;
+ $('#bk').onclick=home;
+ app.querySelectorAll('.mc').forEach(b=>b.onclick=()=>{
+  const k=+b.dataset.k;if(lock||b.classList.contains('up')||b.classList.contains('done'))return;
+  b.textContent=cards[k].t;b.classList.add('up');sel.push(k);
+  if(sel.length==2){moves++;$('#mv').textContent=moves+' jogadas';const[a,c]=sel,B=app.querySelectorAll('.mc');
+   if(cards[a].j==cards[c].j){[a,c].forEach(x=>{B[x].classList.remove('up');B[x].classList.add('done')});sel=[];if(++found==6)setTimeout(()=>finish(i,Math.max(10,100-(moves-6)*10),`${moves} jogadas`),600)}
+   else{lock=true;setTimeout(()=>{[a,c].forEach(x=>{B[x].classList.remove('up');B[x].textContent='❓'});sel=[];lock=false},800)}}
+ });
+}
+
+function finish(i,pct,txt){
+ const prev=best(i);save(i,pct);const g=G[i];
+ const msg=pct>=90?'Incrível! 🏆':pct>=60?'Muito bom! ⭐':'Continue tentando! 💪';
+ app.innerHTML=`<div class="panel res"><div class="big">${pct>=90?'🏆':pct>=60?'⭐':'💪'}</div><h2>${msg}</h2><p>${txt} · <b>${pct}%</b></p><p class="sub">${pct>prev&&prev?'Novo recorde! Antes: '+prev+'%':'Melhor: '+Math.max(pct,prev)+'%'}</p><div class="row"><button class="btn" id="again">Jogar de novo</button><button class="btn g" id="hm">Todos os jogos</button></div></div>`;
+ $('#again').onclick=()=>play(i);$('#hm').onclick=home;
+}
+home();
+</script>
+</body>
+</html>
